@@ -48,21 +48,38 @@ def make_sales(total):
 
 def main():
     parser = argparse.ArgumentParser(description="Генератор выгрузки продаж билетов")
-    parser.add_argument("--rows", type=int, default=500,
-                        help="сколько продаж сгенерировать (по умолчанию 500)")
-    args = parser.parse_args()       # читает то, что ты написал после имени файла
+    parser.add_argument("--rows", type=int, default=500)
+    parser.add_argument(
+        "--corrupt-rate",
+        type=float,
+        default=0.0,
+        help="доля битых строк от 0 до 1",
+    )
+    args = parser.parse_args()
+
+    if not 0 <= args.corrupt_rate <= 1:
+        parser.error("--corrupt-rate должен быть от 0 до 1")
+
+    sales = make_sales(args.rows)
+    corrupt_count = round(len(sales) * args.corrupt_rate)
+
+    for index in random.sample(range(len(sales)), corrupt_count):
+        sales[index][6] = "broken"
 
     out_dir = Path(__file__).parent / "data"
     out_dir.mkdir(exist_ok=True)
-    out_file = out_dir / "sales_001.csv"
+    filename = "sales_corrupt.csv" if args.corrupt_rate > 0 else "sales_001.csv"
+    out_file = out_dir / filename
 
-    with open(out_file, "w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        writer.writerow(["sold_at", "event_id", "event_title", "event_date",
-                         "row", "seat", "price", "status"])
-        writer.writerows(make_sales(args.rows))      # было make_sales()
+    with out_file.open("w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.writer(csv_file)
+        writer.writerow([
+            "sold_at", "event_id", "event_title", "event_date",
+            "row", "seat", "price", "status",
+        ])
+        writer.writerows(sales)
 
-    print(f"Готово: {out_file} ({args.rows} строк)")
+    print(f"Готово: {out_file.name} ({len(sales)} строк, битых: {corrupt_count})")
 
 
 if __name__ == "__main__":
