@@ -1,9 +1,13 @@
-from seatly.greeting import hello   # из пакета seatly берём модуль greeting и функцию hello
+from pathlib import Path
+
+from seatly.parser import read_sales
 
 
 def main():
-    print(hello("Seatly"))
+    sales = read_sales(Path("data/sales_001.csv"))
+    print(f"Загружено продаж: {len(sales)}")
+    print(sales[0])
 
 
-if __name__ == "__main__":          # выполнится при `python -m seatly`
+if __name__ == "__main__":
     main()
